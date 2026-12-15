@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://parcvineremoval.com/sitemap.xml
