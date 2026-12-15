@@ -11,6 +11,8 @@
 <meta property="og:title" content="Leaf removal in Tulsa & Sand Springs | ParcVine Removal">
 <meta property="og:description" content="Leaf raking, blowing and bagging across the Tulsa metro. Front yards $89, front and back $149, haul-away available.">
 <meta property="og:image" content="https://parcvineremoval.com/img/leaf-blower.jpg">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-80DQM3CM6G"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-80DQM3CM6G');</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -103,12 +105,16 @@
 document.getElementById('quote-form').addEventListener('submit', function (e) {
   e.preventDefault();
   var f = new FormData(this), to = this.dataset.email;
+  if (window.gtag) gtag('event', 'generate_lead', {method: 'quote_form', service: f.get('service')});
   var lines = ['Name: ' + f.get('name'), 'Phone: ' + f.get('phone'), 'Address: ' + f.get('address'),
                'Service: ' + f.get('service'), '', f.get('notes') || ''];
   var src = new URLSearchParams(location.search).get('src');
   if (src) lines.push('', 'Found us via: ' + src);
   location.href = 'mailto:' + to + '?subject=' + encodeURIComponent('Quote request: ' + f.get('service')) +
                   '&body=' + encodeURIComponent(lines.join('\n'));
+});
+document.querySelectorAll('a[href^="tel:"]').forEach(function (a) {
+  a.addEventListener('click', function () { if (window.gtag) gtag('event', 'generate_lead', {method: 'phone_call'}); });
 });
 </script>
 </body>
