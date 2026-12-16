@@ -70,7 +70,8 @@
       <p class="contact-line"><a href="tel:+19186450614" style="color:inherit;text-decoration:none">(918) 645-0614</a></p>
       <p>Locally owned in Sand Springs. Open Mon–Sun, 8am–6pm.</p>
     </div>
-    <form id="quote-form" data-email="info@parcvineremoval.com">
+    <form id="quote-form" novalidate>
+      <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
       <div class="row-2">
         <label>Name<input name="name" autocomplete="name" required></label>
         <label>Phone<input name="phone" type="tel" autocomplete="tel" required></label>
@@ -86,8 +87,13 @@
       </label>
       <label>Anything we should know?<textarea name="notes" placeholder="Driveway size, one or two stories, lots of oak leaves, gate code..."></textarea></label>
       <button class="btn" type="submit">Request my free quote</button>
-      <p class="form-note">This opens your email app with your details filled in. Or just call or text (918) 645-0614.</p>
+      <p class="form-note">We'll call or text you back with a price, usually the same day. Or just call or text (918) 645-0614.</p>
+      <p id="quote-err" class="form-note" role="alert" hidden style="color:#B3261E;font-weight:600">Sorry, that didn't go through. Please call or text (918) 645-0614.</p>
     </form>
+    <div id="quote-thanks" tabindex="-1" hidden style="align-self:center">
+      <h3 style="margin:0 0 8px">Thanks! We've got your request.</h3>
+      <p>Dave will get back to you shortly. Need us sooner? Call or text <a href="tel:+19186450614">(918) 645-0614</a>.</p>
+    </div>
   </div>
 </section>
 <footer class="site-footer">
@@ -103,17 +109,40 @@
   </div>
 </footer>
 <script>
-document.getElementById('quote-form').addEventListener('submit', function (e) {
-  e.preventDefault();
-  var f = new FormData(this), to = this.dataset.email;
-  if (window.gtag) gtag('event', 'generate_lead', {method: 'quote_form', service: f.get('service')});
-  var lines = ['Name: ' + f.get('name'), 'Phone: ' + f.get('phone'), 'Address: ' + f.get('address'),
-               'Service: ' + f.get('service'), '', f.get('notes') || ''];
-  var src = new URLSearchParams(location.search).get('src');
-  if (src) lines.push('', 'Found us via: ' + src);
-  location.href = 'mailto:' + to + '?subject=' + encodeURIComponent('Quote request: ' + f.get('service')) +
-                  '&body=' + encodeURIComponent(lines.join('\n'));
-});
+(function () {
+  var W3F = '8a2c8fc2-0b78-4221-9159-11ab2dd18463', SB = 'https://jpcktiyacsgxtliaspnd.supabase.co', ANON = 'sb_publishable_umSH4wbchs20DQDjKelAMg_7LBdWrWr', FORM = 'f76fece43c9d4729aca28e076477c4f5';
+  var q = new URLSearchParams(location.search).get('src');
+  try { if (q) sessionStorage.setItem('pv_src', q); } catch (e) {}
+  var form = document.getElementById('quote-form');
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!form.reportValidity()) return;
+    var f = new FormData(form);
+    if (f.get('botcheck')) return;
+    var src = q; try { src = src || sessionStorage.getItem('pv_src'); } catch (e) {}
+    var btn = form.querySelector('button[type=submit]'), err = document.getElementById('quote-err');
+    btn.disabled = true; btn.textContent = 'Sending...'; err.hidden = true;
+    var v = function (k) { return (f.get(k) || '').toString().trim(); };
+    var mail = fetch('https://api.web3forms.com/submit', {
+      method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json'},
+      body: JSON.stringify({access_key: W3F, subject: 'Quote request: ' + v('service') + ' - ' + v('name'), from_name: 'ParcVine website',
+        Name: v('name'), Phone: v('phone'), Address: v('address'), Service: v('service'), Notes: v('notes') || '(none)', 'Found us via': src || '(not set)'})
+    }).then(function (r) { return r.json(); }).then(function (j) { if (!j.success) throw new Error(j.message || 'email failed'); });
+    var lead = fetch(SB + '/rest/v1/rpc/submit_web_lead', {
+      method: 'POST', headers: {'Content-Type': 'application/json', apikey: ANON},
+      body: JSON.stringify({p_key: FORM, p_name: v('name'), p_phone: v('phone'), p_address: v('address'), p_service: v('service'), p_notes: v('notes'), p_source: src || 'Website quote form'})
+    }).then(function (r) { if (!r.ok) throw new Error('lead ' + r.status); });
+    Promise.allSettled([mail, lead]).then(function (res) {
+      if (res.some(function (x) { return x.status === 'fulfilled'; })) {
+        if (window.gtag) gtag('event', 'generate_lead', {method: 'quote_form', service: v('service')});
+        form.hidden = true;
+        var t = document.getElementById('quote-thanks'); t.hidden = false; t.focus();
+      } else {
+        btn.disabled = false; btn.textContent = 'Request my free quote'; err.hidden = false;
+      }
+    });
+  });
+})();
 document.querySelectorAll('a[href^="tel:"]').forEach(function (a) {
   a.addEventListener('click', function () { if (window.gtag) gtag('event', 'generate_lead', {method: 'phone_call'}); });
 });
